@@ -4,7 +4,7 @@ ERP local para uma agência de criação de sites, desenvolvido com React, Vite,
 
 ## Recursos
 
-- **Acesso local e demonstração:** primeiro acesso permite definir usuário e senha; não há credenciais embutidas. O Modo Demonstração carrega uma massa fictícia em armazenamento separado.
+- **Acesso local e demonstração:** primeiro acesso permite definir e-mail e senha; não há credenciais embutidas. O Modo Demonstração carrega uma massa fictícia em armazenamento separado.
 - **Visão Geral:** faturamento recebido, lucro líquido, MRR previsto, inadimplência da competência e alertas de vencimento.
 - **Projetos & Sites:** cadastro e acompanhamento de Orçamento, Em Criação e Publicado/Ativo.
 - **Clientes Salvos:** nome, empresa, WhatsApp, projeto/site, link, mensalidade e status.
@@ -15,7 +15,7 @@ ERP local para uma agência de criação de sites, desenvolvido com React, Vite,
 
 ## Privacidade e armazenamento
 
-O acesso por usuário/senha é apenas uma barreira visual, não autenticação segura. As credenciais ficam em texto no `localStorage` e os dados permanecem somente neste navegador; não há servidor, sincronização ou recuperação de senha.
+O acesso por e-mail/senha é apenas uma barreira visual, não autenticação segura. As credenciais ficam em texto no `localStorage` e os dados permanecem somente neste navegador; não há servidor, sincronização ou recuperação de senha. Contas antigas que ainda usam nome de usuário podem migrar informando um e-mail e a senha atual; o identificador anterior não é removido.
 
 O Modo Demonstração usa chaves próprias com sufixo `_demo` e não lê nem substitui as chaves do espaço real. Os dados fictícios são criados apenas na primeira entrada e mantidos entre sessões. O backup exportado contém somente os dados do modo atual; não inclui as credenciais. A restauração exige JSON válido, modo correspondente e confirmação, e não altera o espaço oposto.
 

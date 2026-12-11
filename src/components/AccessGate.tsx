@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { accessStorage, workspaceStorage } from '../utils';
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { accessStorage, isValidEmail, normalizeEmail, workspaceStorage } from '../utils';
 
 interface AccessGateProps {
   onAuthenticated: () => void;
@@ -8,28 +8,30 @@ interface AccessGateProps {
 }
 
 export default function AccessGate({ onAuthenticated, onDemo }: AccessGateProps) {
-  const hasCredentials = accessStorage.getCredentials() !== null;
-  const [username, setUsername] = useState('');
+  const credentials = accessStorage.getCredentials();
+  const hasCredentials = credentials !== null;
+  const requiresEmailMigration = credentials?.requiresEmailMigration ?? false;
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const normalizedUsername = username.trim().toLowerCase();
-    if (!normalizedUsername || password.length < 6) {
-      setError('Informe um usuário e uma senha com pelo menos 6 caracteres.');
+    const normalizedEmail = normalizeEmail(email);
+    if (!isValidEmail(normalizedEmail) || password.length < 6) {
+      setError('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
       return;
     }
 
     if (hasCredentials) {
-      if (!accessStorage.verify(normalizedUsername, password)) {
-        setError('Usuário ou senha incorretos.');
+      if (!accessStorage.verify(normalizedEmail, password)) {
+        setError('E-mail ou senha incorretos.');
         return;
       }
-    } else {
-      accessStorage.saveCredentials(normalizedUsername, password);
     }
 
+    accessStorage.saveCredentials(normalizedEmail, password);
     workspaceStorage.setMode('real');
     accessStorage.setAuthenticated(true);
     onAuthenticated();
@@ -58,26 +60,67 @@ export default function AccessGate({ onAuthenticated, onDemo }: AccessGateProps)
               <p className="font-bold text-slate-900">WebGestor Pro</p>
               <p className="text-sm text-slate-500">Agência de sites</p>
             </div>
-            <p className="text-sm font-semibold text-blue-700">{hasCredentials ? 'Bem-vindo de volta' : 'Primeiro acesso'}</p>
+            <p className="text-sm font-semibold text-blue-700">
+              {requiresEmailMigration ? 'Atualize seu acesso' : hasCredentials ? 'Bem-vindo de volta' : 'Primeiro acesso'}
+            </p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-              {hasCredentials ? 'Acesse sua gestão' : 'Crie seu acesso local'}
+              {requiresEmailMigration
+                ? 'Migre seu acesso para e-mail'
+                : hasCredentials ? 'Acesse sua gestão' : 'Crie seu acesso local'}
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-500">
-              {hasCredentials ? 'Entre com os dados definidos neste navegador.' : 'Defina um usuário e uma senha para abrir a área de gestão.'}
+              {requiresEmailMigration
+                ? 'Sua conta local antiga usa um nome de usuário. Informe o e-mail que deseja usar e sua senha atual para migrar o acesso sem apagar os dados.'
+                : hasCredentials
+                  ? 'Entre com o e-mail e a senha definidos neste navegador.'
+                  : 'Defina um e-mail e uma senha para abrir a área de gestão.'}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <div>
-                <label htmlFor="access-username" className="mb-1.5 block text-sm font-medium text-slate-700">Usuário</label>
-                <input id="access-username" autoComplete="username" required value={username} onChange={event => setUsername(event.target.value)} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+                <label htmlFor="access-email" className="mb-1.5 block text-sm font-medium text-slate-700">E-mail</label>
+                <input
+                  id="access-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  placeholder="voce@exemplo.com"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                />
               </div>
               <div>
                 <label htmlFor="access-password" className="mb-1.5 block text-sm font-medium text-slate-700">Senha</label>
-                <input id="access-password" type="password" autoComplete={hasCredentials ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={event => setPassword(event.target.value)} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+                <div className="relative">
+                  <input
+                    id="access-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={hasCredentials ? 'current-password' : 'new-password'}
+                    minLength={6}
+                    required
+                    value={password}
+                    onChange={event => setPassword(event.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 pr-12 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword(visible => !visible)}
+                    className="absolute inset-y-0 right-0 flex items-center rounded-r-xl px-3 text-slate-500 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+                  >
+                    {showPassword
+                      ? <EyeOff aria-hidden="true" className="h-5 w-5" />
+                      : <Eye aria-hidden="true" className="h-5 w-5" />}
+                  </button>
+                </div>
               </div>
               {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
               <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700">
-                {hasCredentials ? 'Entrar' : 'Criar acesso e entrar'}
+                {requiresEmailMigration
+                  ? 'Migrar e entrar'
+                  : hasCredentials ? 'Entrar' : 'Criar acesso e entrar'}
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </form>
@@ -92,7 +135,7 @@ export default function AccessGate({ onAuthenticated, onDemo }: AccessGateProps)
             </button>
             <p className="mt-6 flex gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
               <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-              Este acesso é apenas uma barreira visual. Usuário e senha ficam em texto local neste navegador; não é autenticação segura.
+              Este acesso é apenas uma barreira visual. E-mail e senha ficam em texto local neste navegador; não é autenticação segura.
             </p>
           </div>
         </section>

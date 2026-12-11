@@ -18,8 +18,15 @@ const PROJECTS_KEY = 'gestao_pagamentos_projects';
 const EXPENSES_KEY = 'gestao_pagamentos_expenses';
 const ACTIVE_WORKSPACE_KEY = 'gestao_pagamentos_workspace_mode';
 const ACCESS_USERNAME_KEY = 'gestao_pagamentos_access_username';
+const ACCESS_EMAIL_KEY = 'gestao_pagamentos_access_email';
 const ACCESS_PASSWORD_KEY = 'gestao_pagamentos_access_password';
 const AUTHENTICATED_KEY = 'gestao_pagamentos_authenticated';
+
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+export const isValidEmail = (email: string): boolean => (
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+);
 
 const scopedKey = (key: string): string => {
   return workspaceStorage.getMode() === 'demo' ? `${key}_demo` : key;
@@ -31,22 +38,31 @@ export const workspaceStorage = {
 };
 
 export const accessStorage = {
-  getCredentials: (): { username: string; password: string } | null => {
-    const username = localStorage.getItem(ACCESS_USERNAME_KEY);
+  getCredentials: (): { email: string | null; password: string; requiresEmailMigration: boolean } | null => {
     const password = localStorage.getItem(ACCESS_PASSWORD_KEY);
-    return username && password ? { username, password } : null;
+    if (!password) return null;
+
+    const email = localStorage.getItem(ACCESS_EMAIL_KEY);
+    if (email) {
+      return { email: normalizeEmail(email), password, requiresEmailMigration: false };
+    }
+
+    const legacyIdentifier = localStorage.getItem(ACCESS_USERNAME_KEY);
+    if (!legacyIdentifier) return null;
+    const normalizedIdentifier = normalizeEmail(legacyIdentifier);
+    return isValidEmail(normalizedIdentifier)
+      ? { email: normalizedIdentifier, password, requiresEmailMigration: false }
+      : { email: null, password, requiresEmailMigration: true };
   },
-  saveCredentials: (username: string, password: string): void => {
-    localStorage.setItem(ACCESS_USERNAME_KEY, username.trim().toLowerCase());
+  saveCredentials: (email: string, password: string): void => {
     localStorage.setItem(ACCESS_PASSWORD_KEY, password);
+    localStorage.setItem(ACCESS_EMAIL_KEY, normalizeEmail(email));
   },
-  verify: (username: string, password: string): boolean => {
+  verify: (email: string, password: string): boolean => {
     const credentials = accessStorage.getCredentials();
-    return Boolean(
-      credentials
-      && credentials.username === username.trim().toLowerCase()
-      && credentials.password === password,
-    );
+    if (!credentials || credentials.password !== password) return false;
+    if (credentials.requiresEmailMigration) return isValidEmail(normalizeEmail(email));
+    return credentials.email === normalizeEmail(email);
   },
   isAuthenticated: (): boolean => localStorage.getItem(AUTHENTICATED_KEY) === 'true',
   setAuthenticated: (authenticated: boolean): void => {

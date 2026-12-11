@@ -89,6 +89,14 @@ Tabela completa com as seguintes funcionalidades:
 - Remove a cobrança do sistema
 - Requer confirmação antes da exclusão
 
+### 7. Fechamento Mensal e Relatórios Administrativos
+- Filtro de competência por mês/ano, iniciado no mês atual.
+- Cards de faturamento realizado, previsto, implantação, receita recorrente, novos clientes, ticket médio e inadimplência, com fórmulas descritas na interface.
+- Lista de clientes cujo primeiro projeto foi registrado na competência e extrato de cobranças vencidas ou baixadas no período.
+- Exportação CSV com separador `;`, BOM UTF-8 e conteúdo escapado para Excel.
+- Gráfico de faturamento realizado dos seis meses até a competência selecionada.
+- Cobranças pagas novas registram `paidAt`; registros antigos sem essa data usam o vencimento como referência para receita realizada.
+
 ## Arquitetura do Projeto
 
 ```
@@ -99,9 +107,11 @@ gestao-pagamentos/
 │   │   ├── ClientsModal.tsx     # Cadastro e gerenciamento de clientes
 │   │   ├── Dashboard.tsx        # Componente dos KPIs
 │   │   ├── ChargeForm.tsx       # Formulário de cobranças
-│   │   └── ChargesTable.tsx     # Tabela com busca e filtros
+│   │   ├── ChargesTable.tsx     # Tabela com busca e filtros
+│   │   └── MonthlyReports.tsx   # Fechamento mensal e relatórios
 │   ├── types.ts                 # Interfaces e tipos TypeScript
 │   ├── utils.ts                 # Funções auxiliares (localStorage, formatação)
+│   ├── reporting.ts             # Cálculos do fechamento mensal
 │   ├── App.tsx                  # Componente principal
 │   ├── main.tsx                 # Entry point da aplicação
 │   └── index.css                # Diretivas do Tailwind CSS
@@ -129,6 +139,7 @@ Os status são atualizados automaticamente ao carregar a aplicação.
 
 ### Persistência de Dados
 - Todos os dados são salvos no localStorage do navegador
+- A data de baixa (`paidAt`) é adicionada ao registro quando uma cobrança é paga; o campo é opcional para preservar registros antigos.
 - Chaves utilizadas:
   - `gestao_pagamentos_config`: Configurações do sistema
   - `gestao_pagamentos_charges`: Lista de cobranças

@@ -26,15 +26,16 @@ export default function ChargesTable({ config, onChargesUpdate, chargesRevision 
 
   const handleMarkAsPaid = (charge: Charge) => {
     const allCharges = chargesStorage.get();
+    const paidAt = new Date();
+    const paidAtIso = paidAt.toISOString();
     const updatedCharges = allCharges.map(c => {
       if (c.id === charge.id) {
-        return { ...c, status: 'paid' as Status };
+        return { ...c, status: 'paid' as Status, paidAt: paidAtIso };
       }
       return c;
     });
 
     if (charge.isRecurring) {
-      const paidAt = new Date();
       const nextDueDate = format(addDays(paidAt, 30), 'yyyy-MM-dd');
       const recurringMonth = (charge.recurringMonth || 0) + 1;
       
@@ -52,7 +53,7 @@ export default function ChargesTable({ config, onChargesUpdate, chargesRevision 
         isRecurring: true,
         recurringMonth,
         parentId: charge.parentId || charge.id,
-        createdAt: paidAt.toISOString(),
+        createdAt: paidAtIso,
       };
       
       updatedCharges.push(nextCharge);

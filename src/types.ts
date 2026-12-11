@@ -26,6 +26,7 @@ export interface Charge {
   dueDate: string;
   status: Status;
   value: number;
+  paidAt?: string;
   entryValue?: number;
   monthlyValue?: number;
   isRecurring: boolean;

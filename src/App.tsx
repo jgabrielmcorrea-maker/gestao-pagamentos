@@ -5,6 +5,7 @@ import ClientsModal from './components/ClientsModal';
 import Dashboard from './components/Dashboard';
 import ChargeForm from './components/ChargeForm';
 import ChargesTable from './components/ChargesTable';
+import MonthlyReports from './components/MonthlyReports';
 import { Config, DEFAULT_CONFIG } from './types';
 import { configStorage, chargesStorage, updateAllStatuses, calculateKPIs } from './utils';
 
@@ -74,6 +75,11 @@ function App() {
           toReceive={kpis.toReceive}
           overdue={kpis.overdue}
           mrr={kpis.mrr}
+        />
+
+        <MonthlyReports
+          chargesRevision={chargesRevision}
+          clientsRevision={clientsRevision}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

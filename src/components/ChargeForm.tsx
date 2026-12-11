@@ -87,6 +87,7 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
         entryValue: formData.entryValue,
         monthlyValue: formData.monthlyValue,
         isRecurring: false,
+        parentId: id,
         createdAt,
       };
       

@@ -1,15 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Charge, BillingType, Config } from '../types';
-import { chargesStorage, updateAllStatuses } from '../utils';
+import { Charge, BillingType, Client, Config } from '../types';
+import { chargesStorage, clientsStorage, formatWhatsApp, updateAllStatuses } from '../utils';
 import { addDays, format, parseISO } from 'date-fns';
 
 interface ChargeFormProps {
   config: Config;
   onChargeCreated: () => void;
+  clientsRevision: number;
+  onClientsUpdate: () => void;
 }
 
-export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps) {
+export default function ChargeForm({ config, onChargeCreated, clientsRevision, onClientsUpdate }: ChargeFormProps) {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState('');
   const [formData, setFormData] = useState({
     clientName: '',
     whatsapp: '',
@@ -21,6 +25,25 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
     singleValue: config.defaultMonthlyValue,
   });
 
+  useEffect(() => {
+    setClients(clientsStorage.get());
+  }, [clientsRevision]);
+
+  const handleClientSelect = (clientId: string) => {
+    setSelectedClientId(clientId);
+    const selectedClient = clients.find(client => client.id === clientId);
+    if (!selectedClient) return;
+
+    setFormData(current => ({
+      ...current,
+      clientName: selectedClient.name,
+      whatsapp: formatWhatsApp(selectedClient.whatsapp),
+      description: selectedClient.project,
+      monthlyValue: selectedClient.monthlyValue,
+      singleValue: selectedClient.monthlyValue,
+    }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -31,6 +54,27 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
     const createdAt = new Date().toISOString();
 
     if (formData.billingType === 'project') {
+      const savedClients = clientsStorage.get();
+      const normalizedWhatsApp = formatWhatsApp(formData.whatsapp);
+      const existingClient = savedClients.find(
+        client => formatWhatsApp(client.whatsapp) === normalizedWhatsApp,
+      );
+
+      if (!existingClient) {
+        clientsStorage.set([
+          ...savedClients,
+          {
+            id: `client-${id}`,
+            name: formData.clientName.trim(),
+            whatsapp: normalizedWhatsApp,
+            project: formData.description.trim(),
+            monthlyValue: formData.monthlyValue,
+            status: 'active',
+          },
+        ]);
+        onClientsUpdate();
+      }
+
       const entryCharge: Charge = {
         id: `${id}-entry`,
         clientName: formData.clientName,
@@ -110,6 +154,7 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
       monthlyValue: config.defaultMonthlyValue,
       singleValue: config.defaultMonthlyValue,
     });
+    setSelectedClientId('');
   };
 
   const handleWhatsAppChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,6 +170,24 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
       </h2>
       
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Selecionar Cliente Salvo
+          </label>
+          <select
+            value={selectedClientId}
+            onChange={(e) => handleClientSelect(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Novo cliente ou preencher manualmente</option>
+            {clients.filter(client => client.status === 'active').map(client => (
+              <option key={client.id} value={client.id}>
+                {client.name} — {formatWhatsApp(client.whatsapp)}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -149,6 +212,9 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
               required
               value={formData.whatsapp}
               onChange={handleWhatsAppChange}
+              inputMode="numeric"
+              pattern="[0-9]{10,11}"
+              title="Informe DDD e número, com 10 ou 11 dígitos."
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="11999999999"
               maxLength={11}
@@ -166,7 +232,7 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
               onChange={(e) => setFormData({ ...formData, billingType: e.target.value as BillingType })}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="project">Novo Projeto (Entrada + Mensalidade)</option>
+              <option value="project">Novo Projeto (Taxa Fixa + Mensalidade)</option>
               <option value="monthly">Apenas Mensalidade</option>
               <option value="single">Cobrança Avulsa / Única</option>
             </select>
@@ -204,7 +270,7 @@ export default function ChargeForm({ config, onChargeCreated }: ChargeFormProps)
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Valor da Entrada (R$)
+                Taxa Fixa / Implantação (R$)
               </label>
               <input
                 type="number"

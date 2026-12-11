@@ -55,7 +55,7 @@ export default function ConfigModal({ isOpen, onClose, onConfigChange }: ConfigM
           
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Valor Padrão de Entrada (R$)
+              Valor Padrão da Taxa Fixa (R$)
             </label>
             <input
               type="number"

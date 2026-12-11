@@ -1,5 +1,15 @@
 export type BillingType = 'project' | 'monthly' | 'single';
 export type Status = 'pending' | 'paid' | 'overdue';
+export type ClientStatus = 'active' | 'inactive';
+
+export interface Client {
+  id: string;
+  name: string;
+  whatsapp: string;
+  project: string;
+  monthlyValue: number;
+  status: ClientStatus;
+}
 
 export interface Config {
   pixKey: string;
@@ -31,7 +41,7 @@ export const DEFAULT_CONFIG: Config = {
 };
 
 export const BILLING_TYPE_LABELS: Record<BillingType, string> = {
-  project: 'Novo Projeto (Entrada + Mensalidade)',
+  project: 'Novo Projeto (Taxa Fixa + Mensalidade)',
   monthly: 'Apenas Mensalidade',
   single: 'Cobrança Avulsa / Única',
 };

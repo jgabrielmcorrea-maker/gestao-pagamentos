@@ -1,9 +1,10 @@
-import { Charge, Config, DEFAULT_CONFIG, Status } from './types';
+import { Charge, Client, Config, DEFAULT_CONFIG, Status } from './types';
 import { format, isBefore, startOfDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const CONFIG_KEY = 'gestao_pagamentos_config';
 const CHARGES_KEY = 'gestao_pagamentos_charges';
+const CLIENTS_KEY = 'gestao_pagamentos_clients';
 
 export const configStorage = {
   get: (): Config => {
@@ -25,6 +26,16 @@ export const chargesStorage = {
   },
   set: (charges: Charge[]): void => {
     localStorage.setItem(CHARGES_KEY, JSON.stringify(charges));
+  },
+};
+
+export const clientsStorage = {
+  get: (): Client[] => {
+    const stored = localStorage.getItem(CLIENTS_KEY);
+    return stored ? JSON.parse(stored) : [];
+  },
+  set: (clients: Client[]): void => {
+    localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
   },
 };
 

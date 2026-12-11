@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, CheckCircle, MessageCircle, Trash2 } from 'lucide-react';
 import { Charge, Config, Status, BILLING_TYPE_LABELS, STATUS_LABELS, STATUS_COLORS } from '../types';
 import { chargesStorage, updateAllStatuses, formatCurrency, formatDate, formatWhatsApp, generateWhatsAppMessage } from '../utils';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, format } from 'date-fns';
 
 interface ChargesTableProps {
   config: Config;
@@ -34,7 +34,8 @@ export default function ChargesTable({ config, onChargesUpdate, chargesRevision 
     });
 
     if (charge.isRecurring) {
-      const nextDueDate = format(addDays(parseISO(charge.dueDate), 30), 'yyyy-MM-dd');
+      const paidAt = new Date();
+      const nextDueDate = format(addDays(paidAt, 30), 'yyyy-MM-dd');
       const recurringMonth = (charge.recurringMonth || 0) + 1;
       
       const nextCharge: Charge = {
@@ -51,7 +52,7 @@ export default function ChargesTable({ config, onChargesUpdate, chargesRevision 
         isRecurring: true,
         recurringMonth,
         parentId: charge.parentId || charge.id,
-        createdAt: new Date().toISOString(),
+        createdAt: paidAt.toISOString(),
       };
       
       updatedCharges.push(nextCharge);

@@ -13,22 +13,29 @@ Aplicação web completa para gestão financeira de uma agência de criação de
 
 ## Funcionalidades
 
-### 1. Configurações Rápidas
+### 1. Gestão de Clientes
+Cadastro local de clientes com nome, WhatsApp com DDD, projeto/site, mensalidade acordada e status ativo/inativo.
+- O WhatsApp é normalizado para somente dígitos e identifica clientes, evitando cadastros duplicados.
+- Clientes ativos podem ser selecionados no formulário para preencher os dados da cobrança; clientes inativos não aparecem na seleção.
+- Ao salvar um novo projeto, um cliente ainda não cadastrado é salvo automaticamente.
+- Clientes podem ser criados, editados, inativados ou excluídos sem remover cobranças existentes.
+
+### 2. Configurações Rápidas
 Modal de configurações acessível através do botão "Configurações" no cabeçalho, permitindo salvar:
 - **Chave Pix** padrão para envio nas mensagens de cobrança
-- **Valor Padrão de Entrada** (inicial: R$ 200,00)
+- **Valor Padrão da Taxa Fixa** (inicial: R$ 200,00)
 - **Valor Padrão de Mensalidade** (inicial: R$ 149,00)
 
 Todas as configurações são persistidas no localStorage.
 
-### 2. Dashboard com KPIs em Tempo Real
+### 3. Dashboard com KPIs em Tempo Real
 Quatro cards no topo da aplicação exibindo indicadores calculados dinamicamente:
 - **Total Recebido**: Soma de todas as cobranças com status "Pago"
 - **A Receber**: Soma das cobranças com status "Pendente"
 - **Atrasado**: Soma das cobranças vencidas (data menor que hoje) com status "Pendente"
 - **MRR (Monthly Recurring Revenue)**: Receita recorrente mensal ativa baseada em mensalidades pagas no mês atual
 
-### 3. Formulário Inteligente de Cobranças
+### 4. Formulário Inteligente de Cobranças
 Formulário com campos para:
 - Nome do Cliente
 - WhatsApp (apenas números com DDD, validado automaticamente)
@@ -38,12 +45,12 @@ Formulário com campos para:
 
 #### Comportamento por Tipo de Cobrança:
 
-**Novo Projeto (Entrada + Mensalidade)**
+**Novo Projeto (Taxa Fixa + Mensalidade)**
 - Exibe dois campos numéricos lado a lado editáveis:
-  - Valor da Entrada (preenchido com o padrão configurado)
+  - Taxa Fixa / Implantação (preenchida com o padrão configurado)
   - Valor da Mensalidade (preenchido com o padrão configurado)
 - Ao salvar, cria:
-  - Uma cobrança de entrada na data selecionada
+  - Uma cobrança única da taxa fixa na data selecionada
   - A 1ª mensalidade recorrente agendada para +30 dias
 
 **Apenas Mensalidade**
@@ -54,18 +61,18 @@ Formulário com campos para:
 - Exibe um campo de valor livre
 - Não gera recorrência
 
-### 4. Tabela de Cobranças
+### 5. Tabela de Cobranças
 Tabela completa com as seguintes funcionalidades:
 - **Busca por nome do cliente** em tempo real
 - **Filtro por status**: Todos, Pendentes, Atrasados, Pagos
 - Ordenação por data de vencimento (mais recentes primeiro)
 - Exibição de todas as informações relevantes: cliente, tipo, descrição, vencimento, valor e status
 
-### 5. Ações na Tabela
+### 6. Ações na Tabela
 
 **Dar Baixa**
 - Marca a cobrança como "Pago"
-- Se a cobrança for recorrente, gera automaticamente a cobrança do próximo mês (+30 dias)
+- Se a cobrança for recorrente, agenda automaticamente a próxima mensalidade para 30 dias após a baixa
 - Mantém exatamente o valor da mensalidade configurada para aquele cliente
 - Incrementa o contador de mês da recorrência
 
@@ -89,6 +96,7 @@ gestao-pagamentos/
 ├── src/
 │   ├── components/
 │   │   ├── ConfigModal.tsx      # Modal de configurações
+│   │   ├── ClientsModal.tsx     # Cadastro e gerenciamento de clientes
 │   │   ├── Dashboard.tsx        # Componente dos KPIs
 │   │   ├── ChargeForm.tsx       # Formulário de cobranças
 │   │   └── ChargesTable.tsx     # Tabela com busca e filtros
@@ -124,6 +132,7 @@ Os status são atualizados automaticamente ao carregar a aplicação.
 - Chaves utilizadas:
   - `gestao_pagamentos_config`: Configurações do sistema
   - `gestao_pagamentos_charges`: Lista de cobranças
+  - `gestao_pagamentos_clients`: Clientes salvos
 
 ## Como Rodar o Projeto
 

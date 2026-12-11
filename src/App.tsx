@@ -10,7 +10,7 @@ import { configStorage, chargesStorage, updateAllStatuses, calculateKPIs } from 
 function App() {
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [, setRefreshKey] = useState(0);
 
   useEffect(() => {
     setConfig(configStorage.get());

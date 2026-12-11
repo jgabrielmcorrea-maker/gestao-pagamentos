@@ -1,5 +1,5 @@
 import { Charge, Config, DEFAULT_CONFIG, Status } from './types';
-import { format, isBefore, startOfDay, addDays, parseISO } from 'date-fns';
+import { format, isBefore, startOfDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const CONFIG_KEY = 'gestao_pagamentos_config';

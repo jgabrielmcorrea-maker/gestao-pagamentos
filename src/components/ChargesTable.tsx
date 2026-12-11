@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Search, CheckCircle, MessageCircle, Trash2 } from 'lucide-react';
-import { Charge, Status, BILLING_TYPE_LABELS, STATUS_LABELS, STATUS_COLORS } from '../types';
-import { chargesStorage, updateAllStatuses, formatCurrency, formatDate, formatWhatsApp, generateWhatsAppMessage, addDays, format, parseISO } from '../utils';
-import { Config } from '../types';
+import { Charge, Config, Status, BILLING_TYPE_LABELS, STATUS_LABELS, STATUS_COLORS } from '../types';
+import { chargesStorage, updateAllStatuses, formatCurrency, formatDate, formatWhatsApp, generateWhatsAppMessage } from '../utils';
+import { addDays, format, parseISO } from 'date-fns';
 
 interface ChargesTableProps {
   config: Config;

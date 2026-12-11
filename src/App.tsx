@@ -10,7 +10,7 @@ import { configStorage, chargesStorage, updateAllStatuses, calculateKPIs } from 
 function App() {
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
-  const [, setRefreshKey] = useState(0);
+  const [chargesRevision, setChargesRevision] = useState(0);
 
   useEffect(() => {
     setConfig(configStorage.get());
@@ -21,7 +21,7 @@ function App() {
   };
 
   const handleChargesUpdate = () => {
-    setRefreshKey(prev => prev + 1);
+    setChargesRevision(prev => prev + 1);
   };
 
   const kpis = calculateKPIs(updateAllStatuses(chargesStorage.get()));
@@ -66,7 +66,11 @@ function App() {
           </div>
           
           <div className="lg:col-span-2">
-            <ChargesTable config={config} onChargesUpdate={handleChargesUpdate} />
+            <ChargesTable
+              config={config}
+              onChargesUpdate={handleChargesUpdate}
+              chargesRevision={chargesRevision}
+            />
           </div>
         </div>
       </main>

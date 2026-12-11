@@ -7,16 +7,17 @@ import { addDays, format, parseISO } from 'date-fns';
 interface ChargesTableProps {
   config: Config;
   onChargesUpdate: () => void;
+  chargesRevision: number;
 }
 
-export default function ChargesTable({ config, onChargesUpdate }: ChargesTableProps) {
+export default function ChargesTable({ config, onChargesUpdate, chargesRevision }: ChargesTableProps) {
   const [charges, setCharges] = useState<Charge[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<Status | 'all'>('all');
 
   useEffect(() => {
     loadCharges();
-  }, []);
+  }, [chargesRevision]);
 
   const loadCharges = () => {
     const allCharges = updateAllStatuses(chargesStorage.get());

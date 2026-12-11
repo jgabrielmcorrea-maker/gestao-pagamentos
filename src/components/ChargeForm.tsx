@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Charge, BillingType, Client, Config } from '../types';
-import { chargesStorage, clientsStorage, formatWhatsApp, updateAllStatuses } from '../utils';
+import { Charge, BillingType, Client, Config, Project } from '../types';
+import { chargesStorage, clientsStorage, formatWhatsApp, projectsStorage, updateAllStatuses } from '../utils';
 import { addDays, format, parseISO } from 'date-fns';
 
 interface ChargeFormProps {
@@ -9,9 +9,16 @@ interface ChargeFormProps {
   onChargeCreated: () => void;
   clientsRevision: number;
   onClientsUpdate: () => void;
+  onProjectsUpdate: () => void;
 }
 
-export default function ChargeForm({ config, onChargeCreated, clientsRevision, onClientsUpdate }: ChargeFormProps) {
+export default function ChargeForm({
+  config,
+  onChargeCreated,
+  clientsRevision,
+  onClientsUpdate,
+  onProjectsUpdate,
+}: ChargeFormProps) {
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [formData, setFormData] = useState({
@@ -61,19 +68,33 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
       );
 
       if (!existingClient) {
+        const newClient: Client = {
+          id: `client-${id}`,
+          name: formData.clientName.trim(),
+          whatsapp: normalizedWhatsApp,
+          project: formData.description.trim(),
+          monthlyValue: formData.monthlyValue,
+          status: 'active',
+        };
         clientsStorage.set([
           ...savedClients,
-          {
-            id: `client-${id}`,
-            name: formData.clientName.trim(),
-            whatsapp: normalizedWhatsApp,
-            project: formData.description.trim(),
-            monthlyValue: formData.monthlyValue,
-            status: 'active',
-          },
+          newClient,
         ]);
         onClientsUpdate();
       }
+
+      const project: Project = {
+        id: `project-${id}`,
+        clientId: existingClient?.id ?? `client-${id}`,
+        clientName: formData.clientName.trim(),
+        name: formData.description.trim(),
+        website: existingClient?.website ?? '',
+        status: 'in_progress',
+        monthlyValue: formData.monthlyValue,
+        createdAt,
+      };
+      projectsStorage.set([...projectsStorage.get(), project]);
+      onProjectsUpdate();
 
       const entryCharge: Charge = {
         id: `${id}-entry`,
@@ -172,10 +193,11 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
       
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="saved-client" className="block text-sm font-medium text-gray-700 mb-1">
             Selecionar Cliente Salvo
           </label>
           <select
+            id="saved-client"
             value={selectedClientId}
             onChange={(e) => handleClientSelect(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -191,11 +213,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="charge-client-name" className="block text-sm font-medium text-gray-700 mb-1">
               Nome do Cliente
             </label>
             <input
               type="text"
+              id="charge-client-name"
               required
               value={formData.clientName}
               onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
@@ -205,11 +228,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="charge-whatsapp" className="block text-sm font-medium text-gray-700 mb-1">
               WhatsApp (apenas números com DDD)
             </label>
             <input
               type="text"
+              id="charge-whatsapp"
               required
               value={formData.whatsapp}
               onChange={handleWhatsAppChange}
@@ -225,10 +249,11 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="charge-billing-type" className="block text-sm font-medium text-gray-700 mb-1">
               Tipo de Cobrança
             </label>
             <select
+              id="charge-billing-type"
               value={formData.billingType}
               onChange={(e) => setFormData({ ...formData, billingType: e.target.value as BillingType })}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -240,11 +265,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="charge-due-date" className="block text-sm font-medium text-gray-700 mb-1">
               Data de Vencimento
             </label>
             <input
               type="date"
+              id="charge-due-date"
               required
               value={formData.dueDate}
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
@@ -254,11 +280,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="charge-description" className="block text-sm font-medium text-gray-700 mb-1">
             Descrição
           </label>
           <input
             type="text"
+            id="charge-description"
             required
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -270,11 +297,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
         {formData.billingType === 'project' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="charge-entry-value" className="block text-sm font-medium text-gray-700 mb-1">
                 Taxa Fixa / Implantação (R$)
               </label>
               <input
                 type="number"
+                id="charge-entry-value"
                 step="0.01"
                 min="0"
                 required
@@ -285,11 +313,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
             </div>
             
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="charge-monthly-value" className="block text-sm font-medium text-gray-700 mb-1">
                 Valor da Mensalidade (R$)
               </label>
               <input
                 type="number"
+                id="charge-monthly-value"
                 step="0.01"
                 min="0"
                 required
@@ -303,11 +332,12 @@ export default function ChargeForm({ config, onChargeCreated, clientsRevision, o
         
         {(formData.billingType === 'monthly' || formData.billingType === 'single') && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="charge-single-value" className="block text-sm font-medium text-gray-700 mb-1">
               Valor (R$)
             </label>
             <input
               type="number"
+              id="charge-single-value"
               step="0.01"
               min="0"
               required

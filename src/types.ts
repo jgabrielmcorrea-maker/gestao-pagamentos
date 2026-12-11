@@ -1,14 +1,41 @@
 export type BillingType = 'project' | 'monthly' | 'single';
 export type Status = 'pending' | 'paid' | 'overdue';
 export type ClientStatus = 'active' | 'inactive';
+export type WorkspaceMode = 'real' | 'demo';
+export type ProjectStatus = 'quote' | 'in_progress' | 'active';
+export type ExpenseStatus = 'pending' | 'paid';
 
 export interface Client {
   id: string;
   name: string;
   whatsapp: string;
   project: string;
+  company?: string;
+  website?: string;
   monthlyValue: number;
   status: ClientStatus;
+}
+
+export interface Project {
+  id: string;
+  clientId?: string;
+  clientName: string;
+  name: string;
+  website: string;
+  status: ProjectStatus;
+  monthlyValue: number;
+  createdAt: string;
+}
+
+export interface Expense {
+  id: string;
+  description: string;
+  category: string;
+  amount: number;
+  dueDate: string;
+  status: ExpenseStatus;
+  paidAt?: string;
+  createdAt: string;
 }
 
 export interface Config {

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { format } from 'date-fns';
-import { Charge, Client, STATUS_LABELS } from '../types';
+import { Charge, Client, Expense, STATUS_LABELS } from '../types';
 import {
   chargesStorage,
   clientsStorage,
+  expensesStorage,
   formatCurrency,
   formatDate,
   formatWhatsApp,
@@ -15,6 +16,7 @@ import { buildMonthlyReport, getEffectivePaymentDate } from '../reporting';
 interface MonthlyReportsProps {
   chargesRevision: number;
   clientsRevision: number;
+  expensesRevision: number;
 }
 
 const formatCsvAmount = (value: number): string => {
@@ -40,10 +42,11 @@ const formatRate = (rate: number): string => {
   return `${rate.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 };
 
-export default function MonthlyReports({ chargesRevision, clientsRevision }: MonthlyReportsProps) {
+export default function MonthlyReports({ chargesRevision, clientsRevision, expensesRevision }: MonthlyReportsProps) {
   const [selectedMonth, setSelectedMonth] = useState(() => format(new Date(), 'yyyy-MM'));
   const [charges, setCharges] = useState<Charge[]>(() => updateAllStatuses(chargesStorage.get()));
   const [clients, setClients] = useState<Client[]>(() => clientsStorage.get());
+  const [expenses, setExpenses] = useState<Expense[]>(() => expensesStorage.get());
 
   useEffect(() => {
     setCharges(updateAllStatuses(chargesStorage.get()));
@@ -53,9 +56,13 @@ export default function MonthlyReports({ chargesRevision, clientsRevision }: Mon
     setClients(clientsStorage.get());
   }, [clientsRevision]);
 
+  useEffect(() => {
+    setExpenses(expensesStorage.get());
+  }, [expensesRevision]);
+
   const report = useMemo(
-    () => buildMonthlyReport(charges, clients, selectedMonth),
-    [charges, clients, selectedMonth],
+    () => buildMonthlyReport(charges, clients, selectedMonth, expenses),
+    [charges, clients, selectedMonth, expenses],
   );
 
   const handleExport = () => {
@@ -72,6 +79,8 @@ export default function MonthlyReports({ chargesRevision, clientsRevision }: Mon
       ['Taxa de inadimplência', formatRate(report.delinquencyRate)],
       ['Valor atrasado', formatCsvAmount(report.overdueRevenue)],
       ['Clientes pagantes', report.payingClients],
+      ['Despesas pagas', formatCsvAmount(report.paidExpenses)],
+      ['Resultado líquido (receita realizada - despesas pagas)', formatCsvAmount(report.netProfit)],
       ['Observação', '* indica que o vencimento foi usado como data de baixa de um registro antigo sem paidAt.'],
       [],
       ['Novos clientes fechados'],
@@ -113,6 +122,19 @@ export default function MonthlyReports({ chargesRevision, clientsRevision }: Mon
           STATUS_LABELS[charge.status],
         ];
       }),
+      [],
+      ['Despesas da competência (vencimentos do mês e pagamentos baixados no mês)'],
+      ['Vencimento', 'Baixada em', 'Descrição', 'Categoria', 'Valor', 'Status'],
+      ...expenses
+        .filter(expense => expense.dueDate.slice(0, 7) === selectedMonth || (expense.status === 'paid' && (expense.paidAt ?? expense.dueDate).slice(0, 7) === selectedMonth))
+        .map(expense => [
+          formatDate(expense.dueDate),
+          expense.status === 'paid' ? formatDate(expense.paidAt ?? expense.dueDate) : '',
+          expense.description,
+          expense.category,
+          formatCsvAmount(expense.amount),
+          expense.status === 'paid' ? 'Pago' : 'Pendente',
+        ]),
     ];
 
     const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(';')).join('\r\n')}`;
@@ -127,7 +149,7 @@ export default function MonthlyReports({ chargesRevision, clientsRevision }: Mon
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
-  const maxRevenue = Math.max(...report.revenueByMonth.map(item => item.amount), 0);
+  const maxRevenue = Math.max(...report.revenueByMonth.map(item => item.amount), ...report.expensesByMonth.map(item => item.amount), 0);
   const metrics = [
     {
       title: 'Faturamento Bruto Realizado',
@@ -218,6 +240,42 @@ export default function MonthlyReports({ chargesRevision, clientsRevision }: Mon
       <p className="text-xs text-gray-500">
         Cobranças pagas antigas sem data de baixa registrada usam a data de vencimento como referência para a receita realizada.
       </p>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="dre-title">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 id="dre-title" className="text-lg font-semibold text-slate-900">Relatórios &amp; DRE</h3>
+            <p className="mt-1 text-sm text-slate-500">Resultado da competência: receita recebida menos despesas pagas pela data da baixa.</p>
+          </div>
+          <p className={`text-xl font-bold ${report.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatCurrency(report.netProfit)}</p>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-blue-50 p-4"><p className="text-xs font-medium text-blue-700">Receita realizada</p><p className="mt-1 font-semibold text-slate-900">{formatCurrency(report.grossRevenue)}</p></div>
+          <div className="rounded-xl bg-rose-50 p-4"><p className="text-xs font-medium text-rose-700">Despesas pagas</p><p className="mt-1 font-semibold text-slate-900">{formatCurrency(report.paidExpenses)}</p></div>
+          <div className="rounded-xl bg-slate-100 p-4"><p className="text-xs font-medium text-slate-600">Despesas previstas</p><p className="mt-1 font-semibold text-slate-900">{formatCurrency(report.forecastExpenses)}</p></div>
+        </div>
+        <div className="mt-5 space-y-3">
+          {report.revenueByMonth.map((month, index) => {
+            const expense = report.expensesByMonth[index];
+            const revenueWidth = maxRevenue === 0 ? 0 : (month.amount / maxRevenue) * 100;
+            const expenseWidth = maxRevenue === 0 ? 0 : (expense.amount / maxRevenue) * 100;
+            return (
+              <div key={month.month} className="grid grid-cols-[3.5rem_1fr_5rem] items-center gap-3 text-xs sm:grid-cols-[4rem_1fr_8rem]">
+                <span className="text-slate-500">{month.label}</span>
+                <div className="space-y-1.5">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{ width: `${revenueWidth}%` }} title={`Receita ${formatCurrency(month.amount)}`} /></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-rose-400" style={{ width: `${expenseWidth}%` }} title={`Despesas ${formatCurrency(expense.amount)}`} /></div>
+                </div>
+                <span className="text-right text-slate-500">{formatCurrency(month.amount - expense.amount)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Receita recebida</span>
+          <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Despesas pagas</span>
+        </div>
+      </section>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">

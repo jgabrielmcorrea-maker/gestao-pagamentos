@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Save, Trash2, Users, X } from 'lucide-react';
-import { Client, ClientStatus } from '../types';
-import { clientsStorage, formatCurrency, formatWhatsApp } from '../utils';
+import { Client, ClientStatus, Project } from '../types';
+import { clientsStorage, formatCurrency, formatWhatsApp, projectsStorage } from '../utils';
 
 type ClientFormData = Omit<Client, 'id'>;
 
@@ -11,12 +11,15 @@ interface ClientsModalProps {
   clientsRevision: number;
   defaultMonthlyValue: number;
   onClientsUpdate: () => void;
+  onProjectsUpdate: () => void;
 }
 
 const createEmptyClient = (defaultMonthlyValue: number): ClientFormData => ({
   name: '',
   whatsapp: '',
   project: '',
+  company: '',
+  website: '',
   monthlyValue: defaultMonthlyValue,
   status: 'active',
 });
@@ -27,6 +30,7 @@ export default function ClientsModal({
   clientsRevision,
   defaultMonthlyValue,
   onClientsUpdate,
+  onProjectsUpdate,
 }: ClientsModalProps) {
   const [clients, setClients] = useState<Client[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -77,6 +81,8 @@ export default function ClientsModal({
       name,
       whatsapp,
       project,
+      company: formData.company?.trim() || '',
+      website: formData.website?.trim() || '',
       monthlyValue: formData.monthlyValue,
       status: formData.status,
     };
@@ -86,6 +92,20 @@ export default function ClientsModal({
 
     clientsStorage.set(updatedClients);
     setClients(updatedClients);
+    if (!editingId) {
+      const project: Project = {
+        id: `client-project-${client.id}`,
+        clientId: client.id,
+        clientName: client.name,
+        name: client.project,
+        website: client.website ?? '',
+        status: client.status === 'active' ? 'active' : 'quote',
+        monthlyValue: client.monthlyValue,
+        createdAt: new Date().toISOString(),
+      };
+      projectsStorage.set([...projectsStorage.get(), project]);
+      onProjectsUpdate();
+    }
     resetForm();
     onClientsUpdate();
   };
@@ -96,6 +116,8 @@ export default function ClientsModal({
       name: client.name,
       whatsapp: formatWhatsApp(client.whatsapp),
       project: client.project,
+      company: client.company ?? '',
+      website: client.website ?? '',
       monthlyValue: client.monthlyValue,
       status: client.status,
     });
@@ -173,6 +195,17 @@ export default function ClientsModal({
             </div>
 
             <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Empresa (opcional)</label>
+              <input
+                type="text"
+                maxLength={120}
+                value={formData.company ?? ''}
+                onChange={event => setFormData({ ...formData, company: event.target.value })}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Projeto/Site</label>
               <input
                 type="text"
@@ -180,6 +213,17 @@ export default function ClientsModal({
                 maxLength={120}
                 value={formData.project}
                 onChange={event => setFormData({ ...formData, project: event.target.value })}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Link do site (opcional)</label>
+              <input
+                type="url"
+                value={formData.website ?? ''}
+                onChange={event => setFormData({ ...formData, website: event.target.value })}
+                placeholder="https://exemplo.com.br"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -260,7 +304,9 @@ export default function ClientsModal({
                           </span>
                         </div>
                         <p className="mt-1 text-sm text-gray-600">{formatWhatsApp(client.whatsapp)}</p>
+                        {client.company && <p className="text-sm text-gray-600">{client.company}</p>}
                         <p className="text-sm text-gray-600">{client.project}</p>
+                        {client.website && <p className="truncate text-sm text-blue-700">{client.website}</p>}
                         <p className="mt-1 text-sm font-medium text-gray-800">
                           {formatCurrency(client.monthlyValue)} / mês
                         </p>

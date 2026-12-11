@@ -1,6 +1,6 @@
 import { addDays, addMonths, format, isValid, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Charge, Client } from './types';
+import { Charge, Client, Expense } from './types';
 import { formatWhatsApp, updateAllStatuses } from './utils';
 
 export interface NewClientClose {
@@ -36,6 +36,10 @@ export interface MonthlyReport {
   newClients: NewClientClose[];
   ledger: Charge[];
   revenueByMonth: RevenueByMonth[];
+  paidExpenses: number;
+  forecastExpenses: number;
+  netProfit: number;
+  expensesByMonth: RevenueByMonth[];
 }
 
 const isValidDate = (date: string | undefined): date is string => {
@@ -105,10 +109,32 @@ const getRevenueTrend = (charges: Charge[], month: string): RevenueByMonth[] => 
   });
 };
 
+const getEffectiveExpenseDate = (expense: Expense): string | undefined => {
+  if (expense.status !== 'paid') return undefined;
+  return isValidDate(expense.paidAt) ? expense.paidAt : expense.dueDate;
+};
+
+const getExpenseTrend = (expenses: Expense[], month: string): RevenueByMonth[] => {
+  const selectedMonth = parseISO(`${month}-01`);
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = addMonths(selectedMonth, index - 5);
+    const monthKey = format(date, 'yyyy-MM');
+    const amount = expenses
+      .filter(expense => getMonthKey(getEffectiveExpenseDate(expense)) === monthKey)
+      .reduce((sum, expense) => sum + expense.amount, 0);
+    return {
+      month: monthKey,
+      label: format(date, 'MMM yy', { locale: ptBR }),
+      amount,
+    };
+  });
+};
+
 export const buildMonthlyReport = (
   storedCharges: Charge[],
   clients: Client[],
   month: string,
+  storedExpenses: Expense[] = [],
 ): MonthlyReport => {
   const charges = updateAllStatuses(storedCharges);
   const selectedMonthDate = parseISO(`${month}-01`);
@@ -121,6 +147,11 @@ export const buildMonthlyReport = (
     .filter(charge => charge.status === 'overdue')
     .reduce((sum, charge) => sum + charge.value, 0);
   const forecastRevenue = dueInMonth.reduce((sum, charge) => sum + charge.value, 0);
+  const expensesDueInMonth = storedExpenses.filter(expense => getMonthKey(expense.dueDate) === month);
+  const paidExpenses = storedExpenses
+    .filter(expense => getMonthKey(getEffectiveExpenseDate(expense)) === month)
+    .reduce((sum, expense) => sum + expense.amount, 0);
+  const forecastExpenses = expensesDueInMonth.reduce((sum, expense) => sum + expense.amount, 0);
   const projectRevenue = paidInMonth
     .filter(isProjectSetupCharge)
     .reduce((sum, charge) => sum + charge.value, 0);
@@ -187,5 +218,9 @@ export const buildMonthlyReport = (
     newClients,
     ledger,
     revenueByMonth: getRevenueTrend(charges, month),
+    paidExpenses,
+    forecastExpenses,
+    netProfit: grossRevenue - paidExpenses,
+    expensesByMonth: getExpenseTrend(storedExpenses, month),
   };
 };
